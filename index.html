@@ -327,12 +327,17 @@
             border-radius: 16px;
             padding: 22px 20px;
             box-shadow: 0 4px 12px rgba(15, 23, 42, 0.03);
-            transition: border-color 0.25s, box-shadow 0.25s;
+            transition: border-color 0.25s, box-shadow 0.25s, opacity 0.25s;
         }
 
         .question-card.active-timer {
             border-color: var(--primary);
             box-shadow: 0 8px 22px rgba(30, 58, 138, 0.12);
+        }
+
+        .question-card.locked {
+            opacity: 0.72;
+            background-color: #f8fafc;
         }
 
         .question-meta {
@@ -429,6 +434,10 @@
         .option-btn:hover:not(:disabled) {
             background-color: var(--primary-light);
             border-color: #93c5fd;
+        }
+
+        .option-btn:disabled {
+            cursor: not-allowed;
         }
 
         .option-btn.selected {
@@ -1248,6 +1257,33 @@
                 toastTimer = setTimeout(() => toast.classList.remove('show'), 2800);
             }
 
+            // ฟังก์ชันอัปเดตการล็อกปุ่มข้ออื่นเมื่อยังมีข้อที่กำลังจับเวลาอยู่
+            function updateQuestionLocks() {
+                const hasActiveUnanswered = (
+                    activeQuestionId !== null &&
+                    !isSubmitted &&
+                    userAnswers[activeQuestionId] === undefined &&
+                    !questionTimeout[activeQuestionId]
+                );
+
+                questions.forEach(q => {
+                    const card = document.getElementById(`q-card-${q.id}`);
+                    if (!card) return;
+                    const buttons = card.querySelectorAll('.option-btn');
+                    const isLocked = isSubmitted || (hasActiveUnanswered && q.id !== activeQuestionId);
+
+                    if (!isSubmitted && hasActiveUnanswered && q.id !== activeQuestionId) {
+                        card.classList.add('locked');
+                    } else {
+                        card.classList.remove('locked');
+                    }
+
+                    buttons.forEach(btn => {
+                        btn.disabled = isLocked;
+                    });
+                });
+            }
+
             // Screen Wake Lock (อัตโนมัติเบื้องหลัง ไม่มีปุ่ม)
             async function requestWakeLock() {
                 if (!('wakeLock' in navigator)) return;
@@ -1316,6 +1352,7 @@
                 stopActiveTimer();
                 if (!isExamStarted || isSubmitted || isNetworkBlocked || qId === null) {
                     activeQuestionId = null;
+                    updateQuestionLocks();
                     return;
                 }
                 const q = questions.find(item => item.id === qId);
@@ -1330,10 +1367,12 @@
                     }
                 }
                 updateTimerBadge(qId);
+                updateQuestionLocks();
 
                 timerInterval = setInterval(() => {
                     if (isSubmitted || isNetworkBlocked || !isExamStarted) {
                         stopActiveTimer();
+                        updateQuestionLocks();
                         return;
                     }
                     questionSpent[qId] += 1;
@@ -1362,6 +1401,7 @@
                     }
                 }
                 activeQuestionId = null;
+                updateQuestionLocks();
                 showToast('ทำครบทุกข้อที่จับเวลาแล้ว กด "ส่งคำตอบ" ได้เลยครับ');
             }
 
@@ -1481,6 +1521,18 @@
                         if (isSubmitted) return;
                         const qId = Number(btn.getAttribute('data-qid'));
                         const idx = Number(btn.getAttribute('data-idx'));
+
+                        // ป้องกันการตอบข้ออื่นหากข้อที่กำลังจับเวลาอยู่ยังไม่ตอบ
+                        if (
+                            activeQuestionId !== null &&
+                            userAnswers[activeQuestionId] === undefined &&
+                            !questionTimeout[activeQuestionId] &&
+                            qId !== activeQuestionId
+                        ) {
+                            showToast(`กรุณาตอบข้อ ${activeQuestionId} ที่กำลังจับเวลาอยู่ก่อนครับ`);
+                            return;
+                        }
+
                         const wasActive = (activeQuestionId === qId);
 
                         userAnswers[qId] = idx;
@@ -1499,9 +1551,12 @@
                             advanceToNextQuestion(qId);
                         } else {
                             updateTimerBadge(qId);
+                            updateQuestionLocks();
                         }
                     });
                 });
+
+                updateQuestionLocks();
             }
 
             function buildSubjectAnalysis(subjectKey, title) {
