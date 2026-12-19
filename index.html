@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title></title>
+    <title>ทำข้อสอบ O-NET ป.6 คณิต และ ไทย (ข้อสอบจำลองอ้างอิงรูปแบบ สทศ.)</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -1257,7 +1257,7 @@
                 toastTimer = setTimeout(() => toast.classList.remove('show'), 2800);
             }
 
-            // ฟังก์ชันอัปเดตการล็อกปุ่มข้ออื่นเมื่อยังมีข้อที่กำลังจับเวลาอยู่
+            // อัปเดตการล็อก: ข้อที่ตอบไปแล้วแก้ได้เสมอ (ยกเว้นหมดเวลา/ส่งแล้ว) ส่วนข้ออื่นที่ยังไม่ตอบและไม่ใช่ข้อปัจจุบันจะถูกล็อก
             function updateQuestionLocks() {
                 const hasActiveUnanswered = (
                     activeQuestionId !== null &&
@@ -1270,13 +1270,12 @@
                     const card = document.getElementById(`q-card-${q.id}`);
                     if (!card) return;
                     const buttons = card.querySelectorAll('.option-btn');
-                    const isLocked = isSubmitted || (hasActiveUnanswered && q.id !== activeQuestionId);
+                    const isAnswered = userAnswers[q.id] !== undefined;
+                    const isTimedOut = Boolean(questionTimeout[q.id]);
+                    const isBlockedByCurrentTimer = hasActiveUnanswered && q.id !== activeQuestionId && !isAnswered;
+                    const isLocked = isSubmitted || isTimedOut || isBlockedByCurrentTimer;
 
-                    if (!isSubmitted && hasActiveUnanswered && q.id !== activeQuestionId) {
-                        card.classList.add('locked');
-                    } else {
-                        card.classList.remove('locked');
-                    }
+                    card.classList.toggle('locked', !isSubmitted && (isTimedOut || isBlockedByCurrentTimer));
 
                     buttons.forEach(btn => {
                         btn.disabled = isLocked;
@@ -1334,7 +1333,7 @@
                     badge.textContent = 'หมดเวลาข้อนี้';
                 } else if (userAnswers[qId] !== undefined && activeQuestionId !== qId) {
                     badge.classList.add('done');
-                    badge.textContent = `ตอบแล้ว (ใช้ ${formatTime(questionSpent[qId])})`;
+                    badge.textContent = `ตอบแล้ว • แก้ได้ (ใช้ ${formatTime(questionSpent[qId])})`;
                 } else if (activeQuestionId === qId) {
                     const rem = questionRemaining[qId];
                     if (rem <= 20) {
@@ -1402,7 +1401,7 @@
                 }
                 activeQuestionId = null;
                 updateQuestionLocks();
-                showToast('ทำครบทุกข้อที่จับเวลาแล้ว กด "ส่งคำตอบ" ได้เลยครับ');
+                showToast('ทำครบทุกข้อที่จับเวลาแล้ว สามารถกลับไปแก้ข้อที่ตอบไว้หรือกด "ส่งคำตอบ" ได้ครับ');
             }
 
             // Network Monitoring Overlay (อัตโนมัติ ไม่มีปุ่มทดสอบ)
@@ -1522,8 +1521,14 @@
                         const qId = Number(btn.getAttribute('data-qid'));
                         const idx = Number(btn.getAttribute('data-idx'));
 
-                        // ป้องกันการตอบข้ออื่นหากข้อที่กำลังจับเวลาอยู่ยังไม่ตอบ
+                        if (questionTimeout[qId]) {
+                            showToast(`ข้อ ${qId} หมดเวลาแล้ว ไม่สามารถแก้ไขคำตอบได้ครับ`);
+                            return;
+                        }
+
+                        const isEditingAnswered = userAnswers[qId] !== undefined;
                         if (
+                            !isEditingAnswered &&
                             activeQuestionId !== null &&
                             userAnswers[activeQuestionId] === undefined &&
                             !questionTimeout[activeQuestionId] &&
@@ -1552,6 +1557,9 @@
                         } else {
                             updateTimerBadge(qId);
                             updateQuestionLocks();
+                            if (isEditingAnswered) {
+                                showToast(`อัปเดตคำตอบข้อ ${qId} แล้วครับ`);
+                            }
                         }
                     });
                 });
