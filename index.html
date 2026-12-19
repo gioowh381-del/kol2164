@@ -913,7 +913,7 @@
                         <div class="scan-actions">
                             <button type="button" id="btnPickFile" class="scan-btn">เลือกรูป</button>
                         </div>
-                        <input type="file" id="cardFileInput" accept="image/*" hidden>
+                        <input type="file" id="cardFileInput" accept="image/*" capture="environment" hidden>
 
                         <div id="scanPreviewRow" class="scan-preview-row">
                             <img id="scanPreviewImg" class="scan-preview-img" alt="ตัวอย่างรูปบัตรที่เลือก">
@@ -1904,7 +1904,7 @@
                     });
                 });
 
-                // เลือกรูปบัตรจากเครื่อง
+                // เลือกรูปบัตร / เด้งเข้าแอปกล้องบนมือถือ
                 btnPickFile.addEventListener('click', () => cardFileInput.click());
                 cardFileInput.addEventListener('change', () => {
                     const file = cardFileInput.files && cardFileInput.files[0];
