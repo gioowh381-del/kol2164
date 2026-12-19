@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title></title>
+    <title>ภีมไม่ได้สร้าง</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -153,6 +153,165 @@
         }
 
         .error-text.show {
+            display: block;
+        }
+
+        /* ================= กล่องถ่ายบัตร / สแกนบัตร ================= */
+        .scan-box {
+            border: 1.5px solid var(--border-color);
+            border-radius: 14px;
+            padding: 14px;
+            background-color: #f8fafc;
+        }
+
+        .scan-box.invalid {
+            border-color: var(--danger);
+            background-color: var(--danger-bg);
+        }
+
+        .scan-actions {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin-bottom: 10px;
+        }
+
+        .scan-btn {
+            padding: 10px 12px;
+            border-radius: 10px;
+            border: 1.5px solid var(--primary);
+            background-color: #ffffff;
+            color: var(--primary);
+            font-size: 0.9rem;
+            font-weight: 700;
+            cursor: pointer;
+            font-family: inherit;
+            transition: all 0.16s ease;
+        }
+
+        .scan-btn:hover {
+            background-color: var(--primary-light);
+        }
+
+        .scan-btn.secondary {
+            border-color: var(--border-color);
+            color: var(--text-main);
+        }
+
+        .scan-btn.secondary:hover {
+            background-color: #e2e8f0;
+        }
+
+        .camera-panel {
+            display: none;
+            margin-bottom: 10px;
+            border-radius: 12px;
+            overflow: hidden;
+            background-color: #0f172a;
+            border: 1.5px solid #334155;
+        }
+
+        .camera-panel.show {
+            display: block;
+        }
+
+        .camera-stage {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 16 / 10;
+            background-color: #0f172a;
+        }
+
+        .camera-stage video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+
+        .card-frame-guide {
+            position: absolute;
+            inset: 14% 9%;
+            border: 2.5px dashed rgba(255, 255, 255, 0.9);
+            border-radius: 10px;
+            box-shadow: 0 0 0 9999px rgba(15, 23, 42, 0.35);
+            pointer-events: none;
+        }
+
+        .camera-controls {
+            display: flex;
+            gap: 8px;
+            padding: 10px;
+            background-color: #1e293b;
+        }
+
+        .camera-controls button {
+            flex: 1;
+            padding: 9px 10px;
+            border-radius: 8px;
+            border: none;
+            font-size: 0.88rem;
+            font-weight: 700;
+            cursor: pointer;
+            font-family: inherit;
+        }
+
+        .btn-capture {
+            background-color: #2563eb;
+            color: #ffffff;
+        }
+
+        .btn-switch-cam,
+        .btn-close-cam {
+            background-color: #475569;
+            color: #ffffff;
+        }
+
+        .scan-preview-row {
+            display: none;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+
+        .scan-preview-row.show {
+            display: flex;
+        }
+
+        .scan-preview-img {
+            width: 96px;
+            height: 60px;
+            object-fit: cover;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+            flex-shrink: 0;
+        }
+
+        .scan-status {
+            font-size: 0.86rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            line-height: 1.4;
+        }
+
+        .scan-status.ok {
+            color: var(--success);
+        }
+
+        .scan-status.err {
+            color: var(--danger);
+        }
+
+        .manual-fallback-wrap {
+            margin-top: 8px;
+            padding-top: 8px;
+            border-top: 1px dashed var(--border-color);
+        }
+
+        .manual-fallback-label {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            margin-bottom: 4px;
             display: block;
         }
 
@@ -825,15 +984,43 @@
                 </div>
 
                 <div class="form-group">
-                    <label for="thaiIdInput" class="form-label">เลขประจำตัวประชาชน (13 หลัก)</label>
-                    <input type="text" id="thaiIdInput" class="form-input" inputmode="numeric" maxlength="13" placeholder="กรอกตัวเลข 13 หลักติดกัน" autocomplete="off">
-                    <div id="thaiIdError" class="error-text">เลขประจำตัวประชาชนไม่ถูกต้องตามหลักการคำนวณ กรุณากรอกเลขจริง</div>
+                    <label class="form-label">ถ่ายบัตร / สแกนบัตรประจำตัวประชาชน (13 หลัก)</label>
+                    <div id="scanBox" class="scan-box">
+                        <div class="scan-actions">
+                            <button type="button" id="btnOpenCamera" class="scan-btn">ถ่ายบัตร / สแกนบัตร</button>
+                            <button type="button" id="btnPickFile" class="scan-btn secondary">เลือกรูปบัตร</button>
+                        </div>
+                        <input type="file" id="cardFileInput" accept="image/*" capture="environment" hidden>
+
+                        <div id="cameraPanel" class="camera-panel">
+                            <div class="camera-stage">
+                                <video id="cameraVideo" playsinline muted autoplay></video>
+                                <div class="card-frame-guide" aria-hidden="true"></div>
+                            </div>
+                            <div class="camera-controls">
+                                <button type="button" id="btnCaptureCard" class="btn-capture">ถ่ายและสแกน</button>
+                                <button type="button" id="btnSwitchCamera" class="btn-switch-cam">สลับกล้อง</button>
+                                <button type="button" id="btnCloseCamera" class="btn-close-cam">ปิดกล้อง</button>
+                            </div>
+                        </div>
+
+                        <div id="scanPreviewRow" class="scan-preview-row">
+                            <img id="scanPreviewImg" class="scan-preview-img" alt="ตัวอย่างรูปบัตรที่สแกน">
+                            <div id="scanStatus" class="scan-status">ยังไม่ได้สแกนบัตร</div>
+                        </div>
+
+                        <div class="manual-fallback-wrap">
+                            <label for="thaiIdInput" class="manual-fallback-label">เลข 13 หลักที่ได้จากการสแกน (ตรวจสอบหรือพิมพ์แก้ได้)</label>
+                            <input type="text" id="thaiIdInput" class="form-input" inputmode="numeric" maxlength="13" placeholder="สแกนบัตรหรือกรอกเลข 13 หลัก" autocomplete="off">
+                        </div>
+                    </div>
+                    <div id="thaiIdError" class="error-text">ไม่พบหรือเลขประจำตัวประชาชนไม่ถูกต้อง กรุณาสแกนบัตรใหม่อีกครั้ง</div>
                 </div>
 
                 <button type="submit" class="login-submit-btn">เริ่มทำข้อสอบ</button>
             </form>
 
-            <p class="login-note"></p>
+            <p class="login-note">ระบบประมวลผลรูปบัตรในเครื่องของคุณเท่านั้น ไม่มีการส่งภาพบัตรออกไปยังเซิร์ฟเวอร์</p>
         </div>
     </section>
 
@@ -1220,6 +1407,11 @@
             let wakeLock = null;
             let toastTimer = null;
 
+            // Camera + OCR State
+            let cameraStream = null;
+            let facingMode = 'environment';
+            let tesseractPromise = null;
+
             // Helpers
             function formatTime(sec) {
                 const s = Math.max(0, Math.floor(sec));
@@ -1255,6 +1447,115 @@
                 toast.classList.add('show');
                 clearTimeout(toastTimer);
                 toastTimer = setTimeout(() => toast.classList.remove('show'), 2800);
+            }
+
+            function setScanStatus(msg, type) {
+                const el = document.getElementById('scanStatus');
+                if (!el) return;
+                el.textContent = msg;
+                el.classList.remove('ok', 'err');
+                if (type) el.classList.add(type);
+            }
+
+            function loadTesseract() {
+                if (window.Tesseract) return Promise.resolve(window.Tesseract);
+                if (tesseractPromise) return tesseractPromise;
+                tesseractPromise = new Promise((resolve, reject) => {
+                    const script = document.createElement('script');
+                    script.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
+                    script.async = true;
+                    script.onload = () => (window.Tesseract ? resolve(window.Tesseract) : reject(new Error('OCR unavailable')));
+                    script.onerror = () => reject(new Error('Failed to load OCR'));
+                    document.head.appendChild(script);
+                });
+                return tesseractPromise;
+            }
+
+            function extractThaiIdFromText(rawText) {
+                if (!rawText) return '';
+                const normalized = rawText
+                    .replace(/[๐-๙]/g, d => String(d.charCodeAt(0) - 3664))
+                    .replace(/[Oo]/g, '0')
+                    .replace(/[Il|]/g, '1');
+
+                const matches = normalized.match(/\d[\d\s-]{11,22}\d/g) || [];
+                for (const m of matches) {
+                    const digits = m.replace(/\D/g, '');
+                    if (digits.length === 13 && isValidThaiId(digits)) return digits;
+                }
+
+                const compact = normalized.replace(/\D/g, '');
+                for (let i = 0; i <= compact.length - 13; i++) {
+                    const slice = compact.slice(i, i + 13);
+                    if (isValidThaiId(slice)) return slice;
+                }
+
+                return matches.map(m => m.replace(/\D/g, '')).find(d => d.length === 13) || '';
+            }
+
+            async function scanImageSource(sourceCanvasOrImg, previewDataUrl) {
+                const previewRow = document.getElementById('scanPreviewRow');
+                const previewImg = document.getElementById('scanPreviewImg');
+                const thaiIdInput = document.getElementById('thaiIdInput');
+                const thaiIdError = document.getElementById('thaiIdError');
+                const scanBox = document.getElementById('scanBox');
+
+                if (previewRow && previewImg && previewDataUrl) {
+                    previewImg.src = previewDataUrl;
+                    previewRow.classList.add('show');
+                }
+
+                setScanStatus('กำลังสแกนเลขบัตรจากภาพ...', '');
+                try {
+                    const Tesseract = await loadTesseract();
+                    const res = await Tesseract.recognize(sourceCanvasOrImg, 'eng', {
+                        tessedit_char_whitelist: '0123456789- '
+                    });
+                    const detected = extractThaiIdFromText(res && res.data ? res.data.text : '');
+                    if (detected) {
+                        thaiIdInput.value = detected;
+                        scanBox.classList.remove('invalid');
+                        thaiIdError.classList.remove('show');
+                        if (isValidThaiId(detected)) {
+                            setScanStatus(`สแกนสำเร็จ: ${maskThaiId(detected)}`, 'ok');
+                        } else {
+                            setScanStatus(`อ่านได้ ${detected} (ยังไม่ตรงหลักตรวจสอบ กรุณาถ่ายใหม่หรือแก้ด้านล่าง)`, 'err');
+                        }
+                    } else {
+                        setScanStatus('อ่านเลขบัตรไม่ชัด กรุณาถ่ายใหม่ให้แสงพอดีหรือกรอกเลขด้านล่าง', 'err');
+                    }
+                } catch (_) {
+                    setScanStatus('โหลดระบบสแกนไม่สำเร็จ กรุณาพิมพ์เลข 13 หลักด้านล่างแทน', 'err');
+                }
+            }
+
+            function stopCameraStream() {
+                if (cameraStream) {
+                    cameraStream.getTracks().forEach(t => t.stop());
+                    cameraStream = null;
+                }
+                const panel = document.getElementById('cameraPanel');
+                if (panel) panel.classList.remove('show');
+            }
+
+            async function openCamera() {
+                const video = document.getElementById('cameraVideo');
+                const panel = document.getElementById('cameraPanel');
+                if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                    showToast('อุปกรณ์นี้ไม่รองรับกล้องสด กรุณาใช้ปุ่ม "เลือกรูปบัตร"');
+                    return;
+                }
+                stopCameraStream();
+                try {
+                    cameraStream = await navigator.mediaDevices.getUserMedia({
+                        video: { facingMode: { ideal: facingMode }, width: { ideal: 1280 }, height: { ideal: 720 } },
+                        audio: false
+                    });
+                    video.srcObject = cameraStream;
+                    panel.classList.add('show');
+                } catch (_) {
+                    showToast('เปิดกล้องไม่ได้ กรุณาอนุญาตกล้องหรือใช้ "เลือกรูปบัตร"');
+                }
             }
 
             // อัปเดตการล็อก: ข้อที่ตอบไปแล้วแก้ได้เสมอ (ยกเว้นหมดเวลา/ส่งแล้ว) ส่วนข้ออื่นที่ยังไม่ตอบและไม่ใช่ข้อปัจจุบันจะถูกล็อก
@@ -1707,6 +2008,14 @@
                 const firstNameError = document.getElementById('firstNameError');
                 const lastNameError = document.getElementById('lastNameError');
                 const thaiIdError = document.getElementById('thaiIdError');
+                const scanBox = document.getElementById('scanBox');
+                const btnOpenCamera = document.getElementById('btnOpenCamera');
+                const btnPickFile = document.getElementById('btnPickFile');
+                const cardFileInput = document.getElementById('cardFileInput');
+                const cameraVideo = document.getElementById('cameraVideo');
+                const btnCaptureCard = document.getElementById('btnCaptureCard');
+                const btnSwitchCamera = document.getElementById('btnSwitchCamera');
+                const btnCloseCamera = document.getElementById('btnCloseCamera');
                 const examWrapper = document.getElementById('examWrapper');
                 const headerExaminee = document.getElementById('headerExaminee');
                 const siteHeader = document.getElementById('siteHeader');
@@ -1724,10 +2033,45 @@
                     });
                 });
 
-                // จำกัดช่องเลขประจำตัวประชาชนให้พิมพ์ได้เฉพาะตัวเลข 13 หลัก
+                // ถ่ายบัตร / สแกนบัตรผ่านกล้อง
+                btnOpenCamera.addEventListener('click', openCamera);
+                btnCloseCamera.addEventListener('click', stopCameraStream);
+
+                btnSwitchCamera.addEventListener('click', () => {
+                    facingMode = facingMode === 'environment' ? 'user' : 'environment';
+                    openCamera();
+                });
+
+                btnCaptureCard.addEventListener('click', () => {
+                    if (!cameraVideo.videoWidth || !cameraVideo.videoHeight) return;
+                    const canvas = document.createElement('canvas');
+                    canvas.width = cameraVideo.videoWidth;
+                    canvas.height = cameraVideo.videoHeight;
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(cameraVideo, 0, 0, canvas.width, canvas.height);
+                    const dataUrl = canvas.toDataURL('image/jpeg', 0.9);
+                    stopCameraStream();
+                    scanImageSource(canvas, dataUrl);
+                });
+
+                // เลือกรูปบัตรจากเครื่อง
+                btnPickFile.addEventListener('click', () => cardFileInput.click());
+                cardFileInput.addEventListener('change', () => {
+                    const file = cardFileInput.files && cardFileInput.files[0];
+                    if (!file) return;
+                    const reader = new FileReader();
+                    reader.onload = () => {
+                        const img = new Image();
+                        img.onload = () => scanImageSource(img, String(reader.result || ''));
+                        img.src = String(reader.result || '');
+                    };
+                    reader.readAsDataURL(file);
+                });
+
+                // จำกัดช่องเลขประจำตัวประชาชนให้พิมพ์ได้เฉพาะตัวเลข 13 หลัก (กรณีแก้หลังสแกน)
                 thaiIdInput.addEventListener('input', () => {
                     thaiIdInput.value = thaiIdInput.value.replace(/\D/g, '').slice(0, 13);
-                    thaiIdInput.classList.remove('invalid');
+                    scanBox.classList.remove('invalid');
                     thaiIdError.classList.remove('show');
                 });
 
@@ -1758,11 +2102,12 @@
                     lastNameInput.classList.toggle('invalid', !validLast);
                     lastNameError.classList.toggle('show', !validLast);
 
-                    thaiIdInput.classList.toggle('invalid', !validId);
+                    scanBox.classList.toggle('invalid', !validId);
                     thaiIdError.classList.toggle('show', !validId);
 
                     if (!validFirst || !validLast || !validId) return;
 
+                    stopCameraStream();
                     examineeInfo = {
                         prefix: selectedPrefix,
                         firstName,
